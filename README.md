@@ -1,11 +1,14 @@
 # koishi-plugin-music-voice-m
 
+## 须知：这是初步计划，并未实际实施
+
 [![npm](https://img.shields.io/npm/v/koishi-plugin-music-voice-m?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-music-voice-m)
 
 🎵 **语音点歌** - 搜索网易云音乐的歌曲，交互后发送语音消息，🤩付费的歌曲也可以欸？！
+
 ## 与原版不同点
 
-- 原版的代理模式已确认**API关闭**，故去除
+- ~~原版的代理模式已确认**可以访问被长城防火墙（the Great Firewall GFW）阻断的境外网站**，为避免法律风险，已去除
 - 网易云搜索API似乎限制了**部分国家**的访问，故更改到[@qijie233的修改版Meting-API](https://github.com/qijie233/MetingApi-qijie)，并使网易云搜索API等于用户填写的直链解析API
 
 ## 特点
