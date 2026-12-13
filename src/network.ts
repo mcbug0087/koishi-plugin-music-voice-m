@@ -6,12 +6,17 @@ import path from 'node:path'
 import type { Context } from 'koishi'
 
 import { PRESET_FULL_METING_APIS, PRESET_TRIAL_METING_APIS } from './config'
-import type { NetEasePodcastResponse, NetEaseSearchResponse, PluginLogger, RuntimeConfig, SearchRequestMode, SongData } from './types'
+import type {
+  MetingSearchItem,
+  NetEasePodcastResponse,
+  PluginLogger,
+  RuntimeConfig,
+  SongData,
+} from './types'
 
-const SEARCH_TIMEOUT_MS = 5000
-const SOURCE_TIMEOUT_MS = 5000
+const SEARCH_TIMEOUT_MS = 8000
+const SOURCE_TIMEOUT_MS = 8000
 const DOWNLOAD_TIMEOUT_MS = 15000
-const PROXY_URL = 'https://web-proxy.apifox.cn/api/v1/request'
 const REQUEST_TIMEOUT_REASON = 'music-voice-request-timeout'
 
 interface RequestCandidate {
@@ -20,7 +25,7 @@ interface RequestCandidate {
 }
 
 // 候选请求返回“格式正确但内容为空”（例如空歌曲列表）时标记的错误。
-// 空结果不应当作成功，需要继续等待其他候选（如代理）返回。
+// 空结果不应当作成功，需要继续等待其他候选返回。
 class EmptyResultError extends Error {
   constructor(description: string) {
     super(`${description} 返回空结果`)
@@ -48,6 +53,28 @@ function createTimeout(ctx: Context, controller: AbortController, timeoutMs: num
   return ctx.setTimeout(() => controller.abort(REQUEST_TIMEOUT_REASON), timeoutMs)
 }
 
+function buildApiUrl(baseUrl: string, params: Record<string, string | number>) {
+  const search = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(params)) {
+    search.set(key, String(value))
+  }
+
+  // 自定义 API 可能自带查询参数，这里保留原有参数后再追加。
+  const separator = baseUrl.includes('?') ? '&' : '?'
+  return `${baseUrl}${separator}${search.toString()}`
+}
+
+function getApiBaseUrls(config: RuntimeConfig) {
+  const urls = config.type === 'custom'
+    ? [config.text ?? '']
+    : config.allowTrialOnly
+      ? PRESET_TRIAL_METING_APIS
+      : PRESET_FULL_METING_APIS
+
+  return urls.filter(Boolean)
+}
+
 async function requestText(targetUrl: string, signal: AbortSignal) {
   const response = await fetch(targetUrl, {
     method: 'GET',
@@ -59,52 +86,6 @@ async function requestText(targetUrl: string, signal: AbortSignal) {
   }
 
   return await response.text()
-}
-
-async function requestTextByProxy(targetUrl: string, signal: AbortSignal, timeoutMs: number) {
-  const response = await fetch(PROXY_URL, {
-    method: 'POST',
-    signal,
-    headers: {
-      'api-u': targetUrl,
-      'api-o0': `method=GET, timings=true, timeout=${timeoutMs}`,
-      'Content-Type': 'application/json',
-    },
-    body: '{}',
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`)
-  }
-
-  return await response.text()
-}
-
-function buildCandidates(targetUrls: string[], mode: SearchRequestMode, timeoutMs: number): RequestCandidate[] {
-  return targetUrls.flatMap((targetUrl) => {
-    const label = getHostLabel(targetUrl)
-    const candidates: RequestCandidate[] = []
-
-    if (mode === 'parallel' || mode === 'direct') {
-      candidates.push({
-        label: `${label} 直连`,
-        run: (signal) => requestText(targetUrl, signal),
-      })
-    }
-
-    if (mode === 'parallel' || mode === 'proxy') {
-      candidates.push({
-        label: `${label} 代理`,
-        run: (signal) => requestTextByProxy(targetUrl, signal, timeoutMs),
-      })
-    }
-
-    return candidates
-  })
-}
-
-function buildSearchCandidates(targetUrls: string[], mode: SearchRequestMode, timeoutMs: number) {
-  return buildCandidates(targetUrls, mode, timeoutMs)
 }
 
 function isMediaContentType(contentType: string | null) {
@@ -218,18 +199,73 @@ async function raceRequests<T>(
   }
 }
 
-function parseSearchResponse(content: string) {
-  try {
-    const parsed = JSON.parse(content) as NetEaseSearchResponse
+function normalizeSourceUrl(value: unknown) {
+  if (typeof value !== 'string') {
+    return null
+  }
 
-    if (!parsed || typeof parsed !== 'object') {
+  const trimmed = value.trim()
+
+  if (!trimmed) {
+    return null
+  }
+
+  try {
+    const url = new URL(trimmed)
+
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      return trimmed
+    }
+  } catch {
+    // 忽略，交由上层继续尝试其他候选。
+  }
+
+  return null
+}
+
+function parseSearchResponse(content: string): SongData[] | null {
+  try {
+    const parsed = JSON.parse(content) as unknown
+
+    if (!Array.isArray(parsed)) {
       return null
     }
 
-    return parsed
+    return parsed.flatMap<SongData>((item) => {
+      if (!item || typeof item !== 'object') {
+        return []
+      }
+
+      const song = item as MetingSearchItem
+      const name = song.name ?? song.title
+      const sourceUrl = normalizeSourceUrl(song.url)
+
+      if (!name || !sourceUrl) {
+        return []
+      }
+
+      return [{
+        name,
+        artists: song.artist ?? song.author ?? '',
+        sourceUrl,
+      }]
+    })
   } catch {
     return null
   }
+}
+
+/**
+ * 部分 Meting-API 会忽略 page/limit 并固定返回首屏数据。
+ * 当返回条数超过单页大小时，改为在本地按页切片。
+ */
+function slicePage(songs: SongData[], limit: number, page: number) {
+  if (songs.length <= limit) {
+    return songs
+  }
+
+  const start = (page - 1) * limit
+  return songs.slice(start, start + limit)
 }
 
 function tryParseUrl(content: string) {
@@ -239,34 +275,18 @@ function tryParseUrl(content: string) {
     return null
   }
 
-  try {
-    const parsed = new URL(trimmed)
+  const directUrl = normalizeSourceUrl(trimmed)
 
-    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-      return trimmed
-    }
-  } catch {
-    // 忽略，继续尝试解析 JSON。
+  if (directUrl) {
+    return directUrl
   }
 
   try {
     const parsed = JSON.parse(trimmed) as { url?: unknown }
-
-    if (typeof parsed.url !== 'string') {
-      return null
-    }
-
-    const normalized = parsed.url.trim()
-    const url = new URL(normalized)
-
-    if (url.protocol === 'http:' || url.protocol === 'https:') {
-      return normalized
-    }
+    return normalizeSourceUrl(parsed.url)
   } catch {
     return null
   }
-
-  return null
 }
 
 function resolveExtension(contentType: string | null) {
@@ -306,28 +326,43 @@ async function fetchArrayBuffer(ctx: Context, targetUrl: string, timeoutMs: numb
   }
 }
 
+/**
+ * 通过 Meting-API 的 type=search 搜索歌曲。
+ * 返回结果直接携带音源地址，无需再按歌曲 ID 解析直链。
+ */
 export async function searchNetEase(
   ctx: Context,
   config: RuntimeConfig,
   keyword: string,
   limit: number,
-  offset: number,
+  page: number,
   logger: PluginLogger,
 ) {
-  const searchApiUrl = `http://music.163.com/api/search/get/web?csrf_token=hlpretag=&hlposttag=&s=${encodeURIComponent(keyword)}&type=1&offset=${offset}&total=true&limit=${limit}`
-  let response: NetEaseSearchResponse
+  const targetUrls = getApiBaseUrls(config).map((baseUrl) => buildApiUrl(baseUrl, {
+    server: 'netease',
+    type: 'search',
+    id: keyword,
+    page,
+    limit,
+    br: config.br,
+  }))
 
   try {
-    response = await raceRequests(
+    const songs = await raceRequests(
       ctx,
-      buildSearchCandidates([searchApiUrl], config.searchRequestMode, SEARCH_TIMEOUT_MS),
+      targetUrls.map<RequestCandidate>((targetUrl) => ({
+        label: `${getHostLabel(targetUrl)} 直连`,
+        run: (signal) => requestText(targetUrl, signal),
+      })),
       SEARCH_TIMEOUT_MS,
       parseSearchResponse,
       '网易云搜索',
       logger,
-      // 空歌曲列表视为无效结果，交由其他候选（直连/代理）继续尝试。
-      (parsed) => !parsed.result?.songs?.length,
+      // 空歌曲列表视为无效结果，交由其他候选 API 继续尝试。
+      (result) => !result.length,
     )
+
+    return slicePage(songs, limit, page)
   } catch (error) {
     // 所有候选都只返回空列表时，按“未搜索到歌曲”返回空数组，由上层提示更换关键词。
     if (error instanceof EmptyResultError) {
@@ -336,16 +371,6 @@ export async function searchNetEase(
 
     throw error
   }
-
-  const songs = response.result?.songs ?? []
-
-  return songs.map<SongData>((song) => ({
-    id: song.id,
-    name: song.name,
-    artists: song.artists.map((artist) => artist.name).join('/'),
-    albumName: song.album.name,
-    duration: song.duration,
-  }))
 }
 
 export async function resolveSongSource(
@@ -354,13 +379,13 @@ export async function resolveSongSource(
   songId: number,
   logger: PluginLogger,
 ) {
-  // Meting 需要显式指定网易云源。
-  const presetApis = config.allowTrialOnly
-    ? PRESET_TRIAL_METING_APIS
-    : PRESET_FULL_METING_APIS
-  const targetUrls = config.type === 'apis'
-    ? presetApis.map((api) => `${api}?server=netease&type=url&id=${songId}`)
-    : [`${config.text}?server=netease&type=url&id=${songId}`]
+  // Meting 需要显式指定网易云源；搜索与直链解析使用同一组 API。
+  const targetUrls = getApiBaseUrls(config).map((baseUrl) => buildApiUrl(baseUrl, {
+    server: 'netease',
+    type: 'url',
+    id: songId,
+    br: config.br,
+  }))
 
   return await raceRequests(
     ctx,
@@ -414,13 +439,7 @@ export async function resolvePodcastSource(
 
     logger.debug('网易云播客节目已解析', { programId, songId })
 
-    const source = await resolveSongSource(ctx, config, songId, logger)
-
-    return {
-      source,
-      duration: data.program?.mainSong?.duration ?? data.program?.duration ?? 0,
-      songId,
-    }
+    return await resolveSongSource(ctx, config, songId, logger)
   } finally {
     disposeTimeout()
     controller.abort()

@@ -34,7 +34,7 @@ export function formatSongList(data: SongData[], platform: string, startIndex: n
   const prefix = imageMode ? `<b>${escapeHtml(platform)}</b>:<br/>` : `${platform}:\n`
   const separator = imageMode ? '<br/>' : '\n'
   const formatted = data.map((song, index) => {
-    const line = `${index + startIndex + 1}. ${song.name} -- ${song.artists} -- ${song.albumName}`
+    const line = `${index + startIndex + 1}. ${song.name} -- ${song.artists}`
     return imageMode ? escapeHtml(line) : line
   }).join(separator)
 

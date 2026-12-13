@@ -4,14 +4,13 @@ export type SilentMessage =
   | 'promptTimeout'
   | 'exitPrompt'
   | 'invalidNumber'
-  | 'durationExceeded'
   | 'getSongFailed'
 
 export type RateLimitScope = 'user' | 'channel' | 'platform'
 
 export type RequestMode = 'apis' | 'custom'
 
-export type SearchRequestMode = 'parallel' | 'direct' | 'proxy'
+export type AudioQuality = 128 | 192 | 320 | 2000
 
 export type SendType = 'text' | 'audio' | 'audiobuffer' | 'video' | 'file'
 
@@ -33,14 +32,13 @@ export interface MusicVoiceConfig {
   prevPageCommand: string
   exitCommandList: string[]
   menuExitCommandTip: boolean
-  maxSongDuration: number
   enableRateLimit: boolean
   rateLimitScope?: RateLimitScope
   rateLimitInterval?: number
   type: RequestMode
   text?: string
   allowTrialOnly: boolean
-  searchRequestMode: SearchRequestMode
+  br: AudioQuality
   srcToWhat: SendType
   loggerinfo: boolean
 }
@@ -48,32 +46,24 @@ export interface MusicVoiceConfig {
 export type RuntimeConfig = MusicVoiceConfig
 
 export interface SongData {
-  id: number
   name: string
   artists: string
-  albumName: string
-  duration: number
-  lrc?: string
+  /** Meting-API 直接返回的歌曲音源地址。 */
+  sourceUrl: string
 }
 
-export interface NetEaseSearchResponse {
-  result?: {
-    songs?: NetEaseSongItem[]
-  }
-}
-
-export interface NetEaseSongItem {
-  id: number
-  name: string
-  artists: Array<{ name: string }>
-  album: { name: string }
-  duration: number
+/** 兼容 qijie233 的 name/artist 与 upstream 的 title/author 两种字段命名。 */
+export interface MetingSearchItem {
+  name?: string
+  title?: string
+  artist?: string
+  author?: string
+  url?: string
 }
 
 export interface NetEasePodcastResponse {
   program?: {
-    mainSong?: { id?: number; duration?: number }
-    duration?: number
+    mainSong?: { id?: number }
   }
 }
 

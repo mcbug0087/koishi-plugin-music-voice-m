@@ -2,7 +2,7 @@ export const usage = `
 
 ---
 
-<a target="_blank" href="https://github.com/idranme/koishi-plugin-music-voice">使用方法可在仓库主页查看</a>
+<a target="_blank" href="https://github.com/mcbug0087/koishi-plugin-music-voice-m">使用方法可在仓库主页查看</a>
 
 插件用于提供开箱即用的语音点歌功能，目前主要支持网易云音乐。
 
