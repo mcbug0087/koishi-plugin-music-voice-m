@@ -10,6 +10,9 @@
     "src"
   ],
   "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
   "keywords": [
     "chatbot",
     "koishi",
