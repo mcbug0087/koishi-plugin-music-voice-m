@@ -17,7 +17,9 @@
     "music",
     "voice",
     "song",
-    "download"
+    "download",
+    "meting",
+    "meting-api"
   ],
   "homepage": "https://github.com/mcbug0087/koishi-plugin-music-voice-m",
   "bugs": {
