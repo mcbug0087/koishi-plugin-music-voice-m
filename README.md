@@ -1,6 +1,6 @@
 # koishi-plugin-music-voice-m
 
-[![npm](https://img.shields.io/npm/v/koishi-plugin-music-voice?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-music-voice)
+[![npm](https://img.shields.io/npm/v/koishi-plugin-music-voice-m?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-music-voice-m)
 
 🎵 **语音点歌** - 搜索网易云音乐的歌曲，交互后发送语音消息，🤩付费的歌曲也可以欸？！
 ## 与原版不同点
