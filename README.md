@@ -8,7 +8,7 @@
 
 ## 与原版不同点
 
-- ~~原版的代理模式已确认**可以访问被长城防火墙（the Great Firewall GFW）阻断的境外网站**，为避免法律风险，已去除
+- 原版的代理模式已确认**可以访问被长城防火墙（the Great Firewall GFW）阻断的境外网站**，为避免法律风险，已去除
 - 网易云搜索API似乎限制了**部分国家**的访问，故更改到[@qijie233的修改版Meting-API](https://github.com/qijie233/MetingApi-qijie)，并使网易云搜索API等于用户填写的直链解析API
 
 ## 特点
