@@ -1,0 +1,9 @@
+name = "bili-parse"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# 可选：自己的 B 站 Cookie，能明显降低 412 概率
+# npx wrangler secret put BILI_COOKIE
+#
+# [vars]
+# BILI_UA = "Mozilla/5.0 ..."
