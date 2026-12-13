@@ -1,7 +1,7 @@
 import { Context, h, isNullable, type Session } from 'koishi'
 
 import type { MessageBehavior } from './message-behavior'
-import { resolvePodcastSource, resolveSongSource, searchNetEase } from './network'
+import { resolvePodcastSource, searchNetEase } from './network'
 import { buildQQMarkdownSongList, sendQQMarkdownSongList, supportsQQMarkdown } from './qq-markdown'
 import { formatSongList, generateSongListImage } from './render'
 import { sendSong } from './song-delivery'
@@ -163,14 +163,11 @@ export function registerMusicVoiceCommand(ctx: Context, config: RuntimeConfig, d
 
       if (podcastMatch) {
         try {
-          const podcast = await resolvePodcastSource(ctx, config, podcastMatch[0], deps.logger)
-          podcastSource = podcast.source
+          podcastSource = await resolvePodcastSource(ctx, config, podcastMatch[0], deps.logger)
           selected = {
-            id: podcast.songId,
             name: '网易云播客',
             artists: '',
-            albumName: '',
-            duration: podcast.duration,
+            sourceUrl: podcastSource,
           }
         } catch (error) {
           deps.logger.warn('解析网易云播客失败', error)
@@ -199,7 +196,7 @@ export function registerMusicVoiceCommand(ctx: Context, config: RuntimeConfig, d
         const pageOffset = pageIndex * pageSize
 
         try {
-          neteaseData = await searchNetEase(ctx, config, keyword, pageSize, pageOffset, deps.logger)
+          neteaseData = await searchNetEase(ctx, config, keyword, pageSize, pageIndex + 1, deps.logger)
         } catch (error) {
           deps.logger.warn('获取网易云歌曲列表失败', error)
           return session.text('.songlisterror')
@@ -227,7 +224,7 @@ export function registerMusicVoiceCommand(ctx: Context, config: RuntimeConfig, d
 
         while (true) {
           try {
-            neteaseData = await searchNetEase(ctx, config, keyword, pageSize, currentPage * pageSize, deps.logger)
+            neteaseData = await searchNetEase(ctx, config, keyword, pageSize, currentPage + 1, deps.logger)
           } catch (error) {
             deps.logger.warn('获取网易云歌曲列表失败', error)
             return session.text('.songlisterror')
@@ -323,12 +320,6 @@ export function registerMusicVoiceCommand(ctx: Context, config: RuntimeConfig, d
         return
       }
 
-      if (selected.duration > config.maxSongDuration * 60 * 1000) {
-        await cleanupSongList()
-        await sendNotice(session, originalMessageId, 'durationExceeded', deps.messageBehavior)
-        return
-      }
-
       let tipMessageId: string | null = null
 
       if (config.generationTip.trim()) {
@@ -345,7 +336,7 @@ export function registerMusicVoiceCommand(ctx: Context, config: RuntimeConfig, d
       }
 
       try {
-        const src = podcastSource ?? (await resolveSongSource(ctx, config, selected.id, deps.logger))
+        const src = podcastSource ?? selected.sourceUrl
 
         deps.logger.debug('选中歌曲', selected)
         deps.logger.debug('歌曲直链', src)

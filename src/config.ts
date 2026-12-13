@@ -1,8 +1,8 @@
 import { Schema } from 'koishi'
 
+// 已确认支持 type=search 的 API。搜索与直链解析都会使用这里的地址。
 // 已用 VIP 歌曲验证过能返回完整音源的 API。
 export const PRESET_FULL_METING_APIS = [
-  'https://music.duanjinglin.com/api',
   'https://api.qijieya.cn/meting/',
   'https://meting.naihee.com/api',
 ]
@@ -11,12 +11,8 @@ export const PRESET_FULL_METING_APIS = [
 export const PRESET_TRIAL_METING_APIS = [
   'https://met.liiiu.cn/meting/api',
   'https://api-meting.ontus.cn/api',
-  'https://service.onlyzyx.com/meting-api/',
-  'https://api.honmaple.com/meting',
   'https://meting-api.malinkang.com/api',
   'https://meting.api.cloudchewie.com/api',
-  'https://api.moeyao.cn/meting/',
-  'https://met.api.xiaoguan.fit/api',
   'https://metingapi.fluolab.cn/api',
 ]
 
@@ -35,7 +31,6 @@ export const Config = Schema.intersect([
       Schema.const('promptTimeout').description('超时提示（输入超时，已取消点歌）'),
       Schema.const('exitPrompt').description('退出提示（已退出歌曲选择）'),
       Schema.const('invalidNumber').description('序号错误提示（输入序号错误，已退出歌曲选择）'),
-      Schema.const('durationExceeded').description('时长超限提示（歌曲时长超出限制）'),
       Schema.const('getSongFailed').description('获取失败提示（获取歌曲失败，请稍后再试）'),
     ]))
       .role('checkbox')
@@ -68,7 +63,6 @@ export const Config = Schema.intersect([
     prevPageCommand: Schema.string().description('翻页指令：上一页').default('上一页'),
     exitCommandList: Schema.array(Schema.string()).role('table').description('退出选择指令，每行一个').default(['0', '不听了']),
     menuExitCommandTip: Schema.boolean().description('是否在歌单后面补充退出提示').default(false),
-    maxSongDuration: Schema.natural().min(1).step(1).description('歌曲最大时长（分钟）').default(30),
   }).description('进阶设置'),
 
   Schema.object({
@@ -93,15 +87,16 @@ export const Config = Schema.intersect([
     type: Schema.union([
       Schema.const('apis').description('预设 API'),
       Schema.const('custom').description('自定义 API'),
-    ]).description('获取音乐直链的后端').default('apis'),
+    ]).description('获取音乐搜索与直链的后端').default('apis'),
     allowTrialOnly: Schema.boolean()
       .description('开启后仅使用只返回 30 秒试听版本的 API')
       .default(false),
-    searchRequestMode: Schema.union([
-      Schema.const('parallel').description('并行请求'),
-      Schema.const('direct').description('直连'),
-      Schema.const('proxy').description('代理'),
-    ]).role('radio').description('网易云搜索请求模式').default('parallel'),
+    br: Schema.union([
+      Schema.const(128).description('128 kbps'),
+      Schema.const(192).description('192 kbps'),
+      Schema.const(320).description('320 kbps'),
+      Schema.const(2000).description('无损（FLAC）'),
+    ]).role('radio').description('音质（Meting-API 的 br 参数）').default(320),
   }).description('请求设置'),
   Schema.union([
     Schema.object({
@@ -111,7 +106,7 @@ export const Config = Schema.intersect([
       type: Schema.const('custom').required(),
       text: Schema.string()
         .default('https://api.qijieya.cn/meting/')
-        .description('自定义后端 API 地址')
+        .description('自定义后端 API 地址（需支持 type=search）')
         .role('link'),
     }),
   ]),

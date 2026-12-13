@@ -20,7 +20,6 @@ export function registerI18n(ctx: Context, config: RuntimeConfig) {
           promptTimeout: '输入超时，已取消点歌。',
           exitPrompt: '已退出歌曲选择。',
           invalidNumber: '序号输入错误，已退出歌曲选择。',
-          durationExceeded: '歌曲持续时间超出限制。',
           getSongFailed: '获取歌曲失败，请稍后再试。',
           noMoreSongs: '没有更多歌曲了。',
           alreadyOnFirstPage: '已经是第一页了。',
