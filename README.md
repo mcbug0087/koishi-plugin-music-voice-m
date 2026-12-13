@@ -1,6 +1,6 @@
 # koishi-plugin-music-voice-m
 
-## 须知：这是初步计划，并未实际实施
+## 须知：这是初步计划，并未实际实施，以下为概念Readme
 
 [![npm](https://img.shields.io/npm/v/koishi-plugin-music-voice-m?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-music-voice-m)
 
