@@ -6,7 +6,7 @@
 ## 与原版不同点
 
 - 原版的代理模式已确认**API关闭**，故去除
-- 网易云搜索API似乎限制了部分国家的访问，故更改到［@qijie233的修改版Meting-API］(https://github.com/qijie233/MetingApi-qijie)
+- 网易云搜索API似乎限制了部分国家的访问，故更改到![@qijie233的修改版Meting-API](https://github.com/qijie233/MetingApi-qijie)
 
 ## 特点
 
