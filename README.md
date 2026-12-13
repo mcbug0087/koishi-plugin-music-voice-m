@@ -1,8 +1,12 @@
-# koishi-plugin-music-voice
+# koishi-plugin-music-voice-x
 
 [![npm](https://img.shields.io/npm/v/koishi-plugin-music-voice?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-music-voice)
 
 🎵 **语音点歌** - 搜索网易云音乐的歌曲，交互后发送语音消息，🤩付费的歌曲也可以欸？！
+## 与原版不同点
+
+- 原版的代理模式已确认**API关闭**，故去除
+- 网易云搜索API似乎限制了部分国家的访问，故更改到［@qijie233的修改版Meting-API］(https://github.com/qijie233/MetingApi-qijie)
 
 ## 特点
 
@@ -11,7 +15,7 @@
 
 ## 安装
 
-在 Koishi 插件市场搜索并安装 `music-voice`
+在 Koishi 插件市场搜索并安装 `music-voice-m`
 
 ## 使用该插件搜索并获取歌曲
 
@@ -46,9 +50,9 @@ music <歌曲名称>
 
 ## API说明
 
-本插件使用基于 Meting 构建的 Meting-API 来获取音乐直链。
+本插件使用基于 Meting 构建的 Meting-API 来获取音乐信息与直链。
 
-如果需要更换API，可以直接在浏览器搜索 "Meting-API"，
+如果需要更换API，可以直接在浏览器搜索 "Meting-API"（务必有`type=search`功能），
 
 找到你可用的服务 将自定义API地址填入配置项即可。
 
@@ -56,6 +60,7 @@ music <歌曲名称>
 - https://github.com/metowolf/Meting
 - https://github.com/injahow/meting-api
 - https://api.injahow.cn/meting/
+- https://github.com/qijie233/MetingApi-qijie
 
 ## 注意事项
 
