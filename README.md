@@ -1,4 +1,4 @@
-# koishi-plugin-music-voice-x
+# koishi-plugin-music-voice-m
 
 [![npm](https://img.shields.io/npm/v/koishi-plugin-music-voice?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-music-voice)
 
