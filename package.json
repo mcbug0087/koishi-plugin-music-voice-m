@@ -1,7 +1,7 @@
 {
-  "name": "koishi-plugin-music-voice",
+  "name": "koishi-plugin-music-voice-m",
   "description": "Provide the selected song as a voice",
-  "version": "2.0.8",
+  "version": "2.0.9",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
   "files": [
@@ -19,13 +19,13 @@
     "song",
     "download"
   ],
-  "homepage": "https://github.com/idranme/koishi-plugin-music-voice",
+  "homepage": "https://github.com/mcbug0087/koishi-plugin-music-voice-m",
   "bugs": {
-    "url": "https://github.com/idranme/koishi-plugin-music-voice/issues"
+    "url": "https://github.com/mcbug0087/koishi-plugin-music-voice-m/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/idranme/koishi-plugin-music-voice.git"
+    "url": "git+https://github.com/mcbug0087/koishi-plugin-music-voice-m.git"
   },
   "koishi": {
     "browser": true,
